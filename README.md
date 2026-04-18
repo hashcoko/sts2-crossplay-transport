@@ -1,0 +1,69 @@
+# sts2-crossplay-transport
+
+A PC mod for [Slay the Spire 2](https://store.steampowered.com/app/2868840/)
+that adds a libdatachannel-based WebRTC data channel transport alongside
+the game's original Steam P2P friend transport. Hosts can simultaneously
+accept original Steam P2P friends AND WebRTC peers, so users with the
+mod installed can play with anyone reachable over the public internet,
+not just direct-connectable Steam friends.
+
+**Status:** Phase 0 spike. The native libdatachannel build pipeline +
+raw P/Invoke bindings + a 2-process echo test are in scope here. The
+higher-level pieces — STS2's `NetHost` / `NetClient` adapter, lobby
+data signaling, and TURN credential acquisition — are scheduled but
+not yet in this repo.
+
+## Licenses
+
+- Our code: MIT (see `LICENSE`)
+- libdatachannel (submodule, v0.24.2): MPL 2.0 (see `LICENSES/libdatachannel-MPL-2.0.txt`)
+- mbedtls (submodule, 3.6.6): Apache 2.0 (see `LICENSES/mbedtls-Apache-2.0.txt`)
+- Transitive native deps (libjuice, usrsctp, libsrtp, plog) carry their
+  own licenses; see each submodule's `LICENSE*` file.
+
+Repository contents do NOT include any copyrighted Slay the Spire 2
+assets, any Steamworks SDK binaries, any signing keys, or any TURN
+credentials.
+
+## Build
+
+See [`native/README.md`](native/README.md) for per-platform prerequisites,
+build commands, and binary-verification tips.
+
+Quickstart from a macOS arm64 dev host:
+
+```bash
+git submodule update --init --recursive
+./native/build-macos-arm64.sh
+./native/build-android-arm64.sh  # needs ANDROID_NDK_HOME set
+```
+
+Windows x64 and Linux x64 builds ship as scripts but must run on those
+hosts. Each script builds `mbedtls` (static, with DTLS-SRTP enabled)
+first and then `libdatachannel` (shared) on top.
+
+## Echo test
+
+Once `libdatachannel.dylib` is present under `native/out/macos-arm64/`:
+
+```bash
+cd src
+dotnet build
+# Fastest verification — single process, both sides wired together:
+dotnet run --project . -- inproc
+```
+
+Expected: `SUCCESS — pings received on B: 10, pongs received on A: 10`.
+
+A 2-terminal stdio-paste mode is also available (`... -- offerer` +
+`... -- answerer`), documented in [`native/README.md`](native/README.md).
+
+## Repo layout
+
+- `native/libdatachannel/` — pinned submodule (v0.24.2)
+- `native/mbedtls/` — pinned submodule (3.6.6)
+- `native/mbedtls-user-config.h` — DTLS-SRTP enable flag, included in
+  mbedtls + libdatachannel builds via `MBEDTLS_USER_CONFIG_FILE`
+- `native/build-*.sh|ps1` — per-platform build scripts
+- `src/` — C# P/Invoke bindings + 2-role and in-process echo test
+- `LICENSES/` — third-party license copies for attribution

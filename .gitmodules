@@ -1,0 +1,6 @@
+[submodule "native/libdatachannel"]
+	path = native/libdatachannel
+	url = https://github.com/paullouisageneau/libdatachannel
+[submodule "native/mbedtls"]
+	path = native/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls

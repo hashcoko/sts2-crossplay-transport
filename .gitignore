@@ -1,0 +1,15 @@
+# Native build artifacts
+native/build/
+native/out/
+
+# .NET build artifacts
+src/bin/
+src/obj/
+
+# macOS
+.DS_Store
+
+# Editor scratch
+*.swp
+.vscode/
+.idea/

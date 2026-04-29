@@ -10,7 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Steamworks.NET" Version="2024.8.0" />
+    <ProjectReference Include="Sts2Crossplay.Core/Sts2Crossplay.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Sts2Crossplay.Core/**/*.cs" />
   </ItemGroup>
 
   <!-- Copy the macOS arm64 libdatachannel.dylib next to the binary so

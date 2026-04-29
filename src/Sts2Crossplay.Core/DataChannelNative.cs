@@ -8,7 +8,7 @@ namespace Sts2Crossplay.EchoTest;
 // the minimal surface the echo test needs. Higher-level C# wrappers
 // (PeerConnection class etc.) are out of scope — Plan 11e builds them.
 // Function returns: 0 = ok, negative values are rtcError codes.
-internal static class DataChannelNative
+public static class DataChannelNative
 {
     // On Windows the library file is datachannel.dll; on Linux/Android
     // libdatachannel.so; on macOS libdatachannel.dylib. DllImport's

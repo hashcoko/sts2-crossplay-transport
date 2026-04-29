@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../src/Sts2Crossplay.Core/Sts2Crossplay.Core.csproj" />
     <ProjectReference Include="../src/EchoTest.csproj" />
   </ItemGroup>
 </Project>

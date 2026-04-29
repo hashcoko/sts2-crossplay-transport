@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Remove="Sts2Crossplay.Core/**/*.cs" />
+    <Compile Remove="Sts2Crossplay.Transport/**/*.cs" />
   </ItemGroup>
 
   <!-- Copy the macOS arm64 libdatachannel.dylib next to the binary so

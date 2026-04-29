@@ -116,6 +116,17 @@ Worker. This public repo contains only the request signer, response
 models, and libdatachannel ICE server formatting code; it does not contain
 server code, Cloudflare API tokens, or the client shared secret.
 
+## STS2 transport project
+
+`src/Sts2Crossplay.Transport` contains the STS2-facing `NetHost`/`NetClient`
+adapter. It is not built by default public CI because it requires local
+`sts2.dll` and `0Harmony.dll` from a Slay the Spire 2 install.
+
+```bash
+dotnet build src/Sts2Crossplay.Transport/Sts2Crossplay.Transport.csproj \
+  -p:Sts2DataDir="/path/to/data_sts2_macos_arm64"
+```
+
 ## Repo layout
 
 - `native/libdatachannel/` — pinned submodule (v0.24.2)
@@ -123,5 +134,7 @@ server code, Cloudflare API tokens, or the client shared secret.
 - `native/mbedtls-user-config.h` — DTLS-SRTP enable flag, included in
   mbedtls + libdatachannel builds via `MBEDTLS_USER_CONFIG_FILE`
 - `native/build-*.sh|ps1` — per-platform build scripts
-- `src/` — C# P/Invoke bindings + 2-role and in-process echo test
+- `src/Sts2Crossplay.Core/` — reusable signaling, Steam lobby, TURN, and native wrapper code
+- `src/` — C# CLI smoke commands + 2-role and in-process echo test
+- `src/Sts2Crossplay.Transport/` — STS2 transport adapter project requiring local game assemblies
 - `LICENSES/` — third-party license copies for attribution

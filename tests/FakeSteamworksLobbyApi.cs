@@ -9,22 +9,51 @@ namespace Sts2Crossplay.Tests;
 
 internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
 {
-    private readonly Dictionary<ulong, FakeLobby> _lobbies = new();
+    private readonly Dictionary<ulong, FakeLobby> _lobbies;
+    private readonly NextLobbyIdSource _nextLobbyIdSource;
+    private readonly EventHub _eventHub;
     private readonly TaskCompletionSource<ulong> _createdLobby =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private ulong _nextLobbyId = 1000;
 
     public FakeSteamworksLobbyApi(ulong localSteamId)
+        : this(
+            localSteamId,
+            new Dictionary<ulong, FakeLobby>(),
+            new NextLobbyIdSource(),
+            new EventHub())
+    {
+    }
+
+    private FakeSteamworksLobbyApi(
+        ulong localSteamId,
+        Dictionary<ulong, FakeLobby> lobbies,
+        NextLobbyIdSource nextLobbyIdSource,
+        EventHub eventHub)
     {
         LocalSteamId = localSteamId;
+        _lobbies = lobbies;
+        _nextLobbyIdSource = nextLobbyIdSource;
+        _eventHub = eventHub;
     }
 
     public bool IsInitialized { get; set; } = true;
     public ulong LocalSteamId { get; }
     public bool FailSetLobbyData { get; set; }
 
-    public event Action<SteamLobbyDataUpdate>? LobbyDataUpdated;
-    public event Action<SteamLobbyMemberChange>? LobbyMemberChanged;
+    public event Action<SteamLobbyDataUpdate>? LobbyDataUpdated
+    {
+        add => _eventHub.LobbyDataUpdated += value;
+        remove => _eventHub.LobbyDataUpdated -= value;
+    }
+
+    public event Action<SteamLobbyMemberChange>? LobbyMemberChanged
+    {
+        add => _eventHub.LobbyMemberChanged += value;
+        remove => _eventHub.LobbyMemberChanged -= value;
+    }
+
+    public FakeSteamworksLobbyApi ForLocalSteamId(ulong localSteamId) =>
+        new(localSteamId, _lobbies, _nextLobbyIdSource, _eventHub);
 
     public ulong CreateLobbyForTest(ulong lobbyId, IEnumerable<ulong> members)
     {
@@ -50,7 +79,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         if (FailSetLobbyData) return false;
         var lobby = GetLobby(lobbyId);
         lobby.LobbyData[key] = value;
-        LobbyDataUpdated?.Invoke(new SteamLobbyDataUpdate(lobbyId, lobbyId, true));
+        _eventHub.Publish(new SteamLobbyDataUpdate(lobbyId, lobbyId, true));
         return true;
     }
 
@@ -77,21 +106,21 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         if (!lobby.MemberData.ContainsKey(memberId))
         {
             lobby.MemberData[memberId] = new Dictionary<string, string>();
-            LobbyMemberChanged?.Invoke(new SteamLobbyMemberChange(
+            _eventHub.Publish(new SteamLobbyMemberChange(
                 lobbyId,
                 memberId,
                 LocalSteamId,
                 SteamLobbyMemberChangeKind.Entered));
         }
         lobby.MemberData[memberId][key] = value;
-        LobbyDataUpdated?.Invoke(new SteamLobbyDataUpdate(lobbyId, memberId, true));
+        _eventHub.Publish(new SteamLobbyDataUpdate(lobbyId, memberId, true));
     }
 
     public void LeaveMemberForTest(ulong lobbyId, ulong memberId)
     {
         var lobby = GetLobby(lobbyId);
         if (!lobby.MemberData.Remove(memberId)) return;
-        LobbyMemberChanged?.Invoke(new SteamLobbyMemberChange(
+        _eventHub.Publish(new SteamLobbyMemberChange(
             lobbyId,
             memberId,
             LocalSteamId,
@@ -103,7 +132,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         int maxMembers,
         CancellationToken cancellationToken)
     {
-        var lobbyId = _nextLobbyId++;
+        var lobbyId = _nextLobbyIdSource.Value++;
         CreateLobbyForTest(lobbyId, [LocalSteamId]);
         _createdLobby.TrySetResult(lobbyId);
         return Task.FromResult(new SteamLobbyCreateResult(true, lobbyId, "OK"));
@@ -117,7 +146,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         if (!lobby.MemberData.ContainsKey(LocalSteamId))
         {
             lobby.MemberData[LocalSteamId] = new Dictionary<string, string>();
-            LobbyMemberChanged?.Invoke(new SteamLobbyMemberChange(
+            _eventHub.Publish(new SteamLobbyMemberChange(
                 lobbyId,
                 LocalSteamId,
                 LocalSteamId,
@@ -130,7 +159,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
     {
         var lobby = GetLobby(lobbyId);
         if (!lobby.MemberData.Remove(LocalSteamId)) return;
-        LobbyMemberChanged?.Invoke(new SteamLobbyMemberChange(
+        _eventHub.Publish(new SteamLobbyMemberChange(
             lobbyId,
             LocalSteamId,
             LocalSteamId,
@@ -160,5 +189,19 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         public ulong LobbyId { get; }
         public Dictionary<string, string> LobbyData { get; } = new();
         public Dictionary<ulong, Dictionary<string, string>> MemberData { get; } = new();
+    }
+
+    private sealed class NextLobbyIdSource
+    {
+        public ulong Value = 1000;
+    }
+
+    private sealed class EventHub
+    {
+        public event Action<SteamLobbyDataUpdate>? LobbyDataUpdated;
+        public event Action<SteamLobbyMemberChange>? LobbyMemberChanged;
+
+        public void Publish(SteamLobbyDataUpdate update) => LobbyDataUpdated?.Invoke(update);
+        public void Publish(SteamLobbyMemberChange change) => LobbyMemberChanged?.Invoke(change);
     }
 }

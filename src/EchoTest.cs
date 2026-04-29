@@ -35,15 +35,19 @@ internal static class Program
              args[0] != "inproc" &&
              args[0] != "signaling-inproc" &&
              args[0] != "steam-lobby-host" &&
-             args[0] != "steam-lobby-client"))
+             args[0] != "steam-lobby-client" &&
+             args[0] != "steam-signaling-host" &&
+             args[0] != "steam-signaling-client"))
         {
-            Console.Error.WriteLine("usage: EchoTest {offerer|answerer|inproc|signaling-inproc|steam-lobby-host|steam-lobby-client}");
+            Console.Error.WriteLine("usage: EchoTest {offerer|answerer|inproc|signaling-inproc|steam-lobby-host|steam-lobby-client|steam-signaling-host|steam-signaling-client}");
             return 2;
         }
         if (args[0] == "inproc") return InProcTest.Run();
         if (args[0] == "signaling-inproc") return SignalingEchoTest.Run();
         if (args[0] == "steam-lobby-host") return SteamLobbySmokeTest.RunHost(args[1..]);
         if (args[0] == "steam-lobby-client") return SteamLobbySmokeTest.RunClient(args[1..]);
+        if (args[0] == "steam-signaling-host") return SteamSignalingSmokeTest.RunHost(args[1..]);
+        if (args[0] == "steam-signaling-client") return SteamSignalingSmokeTest.RunClient(args[1..]);
         bool isOfferer = args[0] == "offerer";
 
         var config = BuildConfig();

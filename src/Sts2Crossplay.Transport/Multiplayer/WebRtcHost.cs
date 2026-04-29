@@ -10,7 +10,7 @@ using Sts2Crossplay.EchoTest.Signaling;
 
 namespace Sts2Crossplay.Transport.Multiplayer;
 
-public sealed class WebRtcHost : NetHost, IHostTransport
+public sealed class WebRtcHost : NetHost, IWebRtcHostTransport
 {
     private readonly ILobbyDataAdapter _lobby;
     private readonly IPeerConnectionFactory _peerFactory;

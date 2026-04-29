@@ -37,6 +37,21 @@ public sealed class CompositeNetHostTests
     }
 
     [Fact]
+    public void SendMessageToClient_infers_transport_from_connected_peers()
+    {
+        var handler = new RecordingHostHandler();
+        var steam = new FakeHostTransport(HostTransportType.Steam, 10, []);
+        var webRtc = new FakeHostTransport(HostTransportType.WebRtc, 10, [200]);
+        var host = new CompositeNetHost(handler, steam, webRtc);
+
+        host.SendMessageToClient(200, [1, 2, 3], 3, NetTransferMode.Reliable, 0);
+
+        Assert.Empty(steam.Sent);
+        Assert.Single(webRtc.Sent);
+        Assert.Equal(200UL, webRtc.Sent[0].PeerId);
+    }
+
+    [Fact]
     public void SendMessageToAll_dispatches_to_both_transports()
     {
         var handler = new RecordingHostHandler();

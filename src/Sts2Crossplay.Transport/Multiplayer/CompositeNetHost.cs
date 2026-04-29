@@ -101,10 +101,27 @@ public sealed class CompositeNetHost : NetHost
     {
         if (!_peerTransports.TryGetValue(peerId, out var type))
         {
-            throw new InvalidOperationException($"No transport registered for peer {peerId}.");
+            type = InferTransportForPeer(peerId)
+                ?? throw new InvalidOperationException($"No transport registered for peer {peerId}.");
+            _peerTransports[peerId] = type;
         }
 
         return Transport(type);
+    }
+
+    private HostTransportType? InferTransportForPeer(ulong peerId)
+    {
+        if (_steam.ConnectedPeerIds.Contains(peerId))
+        {
+            return HostTransportType.Steam;
+        }
+
+        if (_webRtc.ConnectedPeerIds.Contains(peerId))
+        {
+            return HostTransportType.WebRtc;
+        }
+
+        return null;
     }
 
     private IHostTransport Transport(HostTransportType type) =>

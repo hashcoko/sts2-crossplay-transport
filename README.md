@@ -84,10 +84,18 @@ Steamworks.NET 2024.8.0 does not provide an `osx-arm64` runtime asset
 in the NuGet package. On Apple Silicon, run the live smoke under an x64
 .NET SDK/Rosetta, or run it on Windows/Linux x64.
 
+Steamworks.NET also needs Valve's native Steamworks redistributable next
+to the test binary. This repo does not include Steamworks SDK binaries.
+Point `STEAMWORKS_SDK_REDIST` at your local Steamworks SDK
+`redistributable_bin` directory before building; `EchoTest.csproj` copies
+the matching `libsteam_api.dylib`, `libsteam_api.so`, or `steam_api64.dll`
+into the output directory when present.
+
 Terminal A:
 
 ```bash
 cd src
+export STEAMWORKS_SDK_REDIST=/path/to/steamworks_sdk/redistributable_bin
 dotnet run -- steam-signaling-host --appid 480
 ```
 

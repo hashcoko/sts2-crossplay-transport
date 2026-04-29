@@ -154,6 +154,14 @@ public static class SteamLobbySmokeTest
                    "run live smoke on Windows/Linux x64 or under an x64 .NET SDK/Rosetta.";
         }
 
+        if (ex is DllNotFoundException dllNotFound &&
+            dllNotFound.Message.Contains("steam_api", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Steamworks native library could not be loaded. " +
+                   "Set STEAMWORKS_SDK_REDIST to the Steamworks SDK redistributable_bin directory " +
+                   "and rebuild so libsteam_api.dylib, libsteam_api.so, or steam_api64.dll is copied next to EchoTest.";
+        }
+
         return ex.Message;
     }
 

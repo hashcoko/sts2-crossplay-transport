@@ -24,4 +24,46 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup Condition="Exists('$(STEAMWORKS_SDK_REDIST)/osx/libsteam_api.dylib')">
+    <None Include="$(STEAMWORKS_SDK_REDIST)/osx/libsteam_api.dylib">
+      <Link>libsteam_api.dylib</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(STEAMWORKS_SDK_REDIST)/libsteam_api.dylib')">
+    <None Include="$(STEAMWORKS_SDK_REDIST)/libsteam_api.dylib">
+      <Link>libsteam_api.dylib</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(STEAMWORKS_SDK_REDIST)/linux64/libsteam_api.so')">
+    <None Include="$(STEAMWORKS_SDK_REDIST)/linux64/libsteam_api.so">
+      <Link>libsteam_api.so</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(STEAMWORKS_SDK_REDIST)/libsteam_api.so')">
+    <None Include="$(STEAMWORKS_SDK_REDIST)/libsteam_api.so">
+      <Link>libsteam_api.so</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(STEAMWORKS_SDK_REDIST)/win64/steam_api64.dll')">
+    <None Include="$(STEAMWORKS_SDK_REDIST)/win64/steam_api64.dll">
+      <Link>steam_api64.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(STEAMWORKS_SDK_REDIST)/steam_api64.dll')">
+    <None Include="$(STEAMWORKS_SDK_REDIST)/steam_api64.dll">
+      <Link>steam_api64.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

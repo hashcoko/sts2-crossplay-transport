@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Sts2Crossplay.EchoTest;
 using Sts2Crossplay.EchoTest.Signaling;
@@ -41,5 +42,14 @@ public sealed class SteamLobbySmokeTestTests
 
         Assert.Equal(0, result);
         Assert.Equal("client-ready", api.GetLobbyMemberData(lobbyId, 222, LobbyDataSchema.SteamProbeClientKey));
+    }
+
+    [Fact]
+    public void FormatSmokeExceptionExplainsMissingSteamworksNativeLibrary()
+    {
+        var message = SteamLobbySmokeTest.FormatSmokeException(new DllNotFoundException("Unable to load shared library 'steam_api'"));
+
+        Assert.Contains("Steamworks native library could not be loaded", message);
+        Assert.Contains("STEAMWORKS_SDK_REDIST", message);
     }
 }

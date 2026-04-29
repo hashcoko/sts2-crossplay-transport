@@ -83,6 +83,17 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         LobbyDataUpdated?.Invoke(new SteamLobbyDataUpdate(lobbyId, memberId, true));
     }
 
+    public void LeaveMemberForTest(ulong lobbyId, ulong memberId)
+    {
+        var lobby = GetLobby(lobbyId);
+        if (!lobby.MemberData.Remove(memberId)) return;
+        LobbyMemberChanged?.Invoke(new SteamLobbyMemberChange(
+            lobbyId,
+            memberId,
+            LocalSteamId,
+            SteamLobbyMemberChangeKind.Left));
+    }
+
     public Task<SteamLobbyCreateResult> CreateLobbyAsync(
         SteamLobbyVisibility visibility,
         int maxMembers,

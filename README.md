@@ -68,6 +68,35 @@ Expected: `SUCCESS - signaling-inproc opened data channel and exchanged 10 ping/
 A 2-terminal stdio-paste mode is also available (`... -- offerer` +
 `... -- answerer`), documented in [`native/README.md`](native/README.md).
 
+## Steam lobby signaling smoke
+
+The Steam lobby smoke commands require:
+
+- a running Steam client
+- a valid app id context
+- two Steam accounts or two machines when testing real cross-account
+  lobby propagation
+
+The command may create a local `steam_appid.txt` when `--appid` is
+supplied. That file is ignored by git and must not be committed.
+
+Terminal A:
+
+```bash
+cd src
+dotnet run -- steam-signaling-host --appid 480
+```
+
+Terminal B:
+
+```bash
+cd src
+dotnet run -- steam-signaling-client <lobbyId> --appid 480
+```
+
+Success is `STEAM SIGNALING OK` in both terminals after 10 ping/pong
+messages.
+
 ## TURN credentials
 
 TURN credentials are fetched from the private Spire Pocket credential

@@ -45,20 +45,30 @@ public static class CompositeNetHostFactory
             throw new InvalidOperationException("Steam host starter returned no host and no error.");
         }
 
-        var webRtcHost = webRtcFactory(
-            handler,
-            lobbyFactory(startedSteamHost.LobbyId),
-            peerFactory);
-        var webRtcError = await webRtcHost.StartHostAsync(cancellationToken);
-        if (webRtcError is not null)
+        try
+        {
+            var webRtcHost = webRtcFactory(
+                handler,
+                lobbyFactory(startedSteamHost.LobbyId),
+                peerFactory);
+            var webRtcError = await webRtcHost.StartHostAsync(cancellationToken);
+            if (webRtcError is not null)
+            {
+                startedSteamHost.Transport.StopHost(NetError.InternalError, now: true);
+                return (null, webRtcError);
+            }
+
+            return (
+                new CompositeNetHost(handler, startedSteamHost.Transport, webRtcHost),
+                null);
+        }
+        catch
         {
             startedSteamHost.Transport.StopHost(NetError.InternalError, now: true);
-            return (null, webRtcError);
+            return (
+                null,
+                new NetErrorInfo(NetError.InternalError, selfInitiated: false));
         }
-
-        return (
-            new CompositeNetHost(handler, startedSteamHost.Transport, webRtcHost),
-            null);
     }
 
     private static async Task<(StartedSteamHost? Host, NetErrorInfo? Error)> StartSteamHostAsync(

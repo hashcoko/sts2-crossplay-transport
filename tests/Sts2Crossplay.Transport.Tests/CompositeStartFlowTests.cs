@@ -108,6 +108,31 @@ public sealed class CompositeStartFlowTests
         Assert.True(steam.Stops[0].Now);
     }
 
+    [Fact]
+    public async Task StartAsync_stops_steam_when_lobby_adapter_creation_fails()
+    {
+        var handler = new RecordingHostHandler();
+        var steam = new FakeHostTransport(HostTransportType.Steam, 111, []);
+
+        var (host, error) = await CompositeNetHostFactory.StartAsync(
+            handler,
+            maxClients: 4,
+            lobbyFactory: _ => throw new InvalidOperationException("adapter failed"),
+            peerFactory: new ThrowingPeerConnectionFactory(),
+            CancellationToken.None,
+            startSteamHost: (_, _) =>
+                Task.FromResult<(StartedSteamHost?, NetErrorInfo?)>(
+                    (new StartedSteamHost(steam, 777), null)),
+            webRtcFactory: (_, _, _) =>
+                throw new InvalidOperationException("WebRTC host should not be created."));
+
+        Assert.Null(host);
+        Assert.Equal(NetError.InternalError, error?.GetReason());
+        Assert.Single(steam.Stops);
+        Assert.Equal(NetError.InternalError, steam.Stops[0].Reason);
+        Assert.True(steam.Stops[0].Now);
+    }
+
     private sealed class RecordingHostHandler : INetHostHandler
     {
         public void OnPeerConnected(ulong peerId)

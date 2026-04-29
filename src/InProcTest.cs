@@ -178,16 +178,19 @@ internal static class InProcTest
         return 0;
     }
 
-    private static DataChannelNative.RtcConfig BuildConfig()
+    private static DataChannelNative.RtcConfig BuildConfig(string[]? iceServerUrls = null)
     {
-        var stun = "stun:stun.l.google.com:19302";
-        var arr = new IntPtr[1];
-        arr[0] = Marshal.StringToCoTaskMemAnsi(stun);
+        iceServerUrls ??= ["stun:stun.l.google.com:19302"];
+        var arr = new IntPtr[iceServerUrls.Length];
+        for (int i = 0; i < iceServerUrls.Length; i++)
+        {
+            arr[i] = Marshal.StringToCoTaskMemAnsi(iceServerUrls[i]);
+        }
         GCHandle.Alloc(arr, GCHandleType.Pinned); // leak — single-run tool
         return new DataChannelNative.RtcConfig
         {
             iceServers = Marshal.UnsafeAddrOfPinnedArrayElement(arr, 0),
-            iceServersCount = 1,
+            iceServersCount = arr.Length,
         };
     }
 }

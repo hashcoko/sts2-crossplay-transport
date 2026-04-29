@@ -58,6 +58,13 @@ Expected: `SUCCESS — pings received on B: 10, pongs received on A: 10`.
 A 2-terminal stdio-paste mode is also available (`... -- offerer` +
 `... -- answerer`), documented in [`native/README.md`](native/README.md).
 
+## TURN credentials
+
+TURN credentials are fetched from the private Spire Pocket credential
+Worker. This public repo contains only the request signer, response
+models, and libdatachannel ICE server formatting code; it does not contain
+server code, Cloudflare API tokens, or the client shared secret.
+
 ## Repo layout
 
 - `native/libdatachannel/` — pinned submodule (v0.24.2)

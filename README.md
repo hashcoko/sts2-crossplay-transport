@@ -55,6 +55,16 @@ dotnet run --project . -- inproc
 
 Expected: `SUCCESS — pings received on B: 10, pongs received on A: 10`.
 
+The signaling-core POC exercises the Steam-lobby-data key exchange in
+memory while still using real libdatachannel peer connections:
+
+```bash
+cd src
+dotnet run --project . -- signaling-inproc
+```
+
+Expected: `SUCCESS - signaling-inproc opened data channel and exchanged 10 ping/pong messages`.
+
 A 2-terminal stdio-paste mode is also available (`... -- offerer` +
 `... -- answerer`), documented in [`native/README.md`](native/README.md).
 

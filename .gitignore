@@ -5,6 +5,8 @@ native/out/
 # .NET build artifacts
 src/bin/
 src/obj/
+tests/bin/
+tests/obj/
 
 # macOS
 .DS_Store

@@ -30,12 +30,16 @@ internal static class Program
     private static int Main(string[] args)
     {
         if (args.Length < 1 ||
-            (args[0] != "offerer" && args[0] != "answerer" && args[0] != "inproc"))
+            (args[0] != "offerer" &&
+             args[0] != "answerer" &&
+             args[0] != "inproc" &&
+             args[0] != "signaling-inproc"))
         {
-            Console.Error.WriteLine("usage: EchoTest {offerer|answerer|inproc}");
+            Console.Error.WriteLine("usage: EchoTest {offerer|answerer|inproc|signaling-inproc}");
             return 2;
         }
         if (args[0] == "inproc") return InProcTest.Run();
+        if (args[0] == "signaling-inproc") return SignalingEchoTest.Run();
         bool isOfferer = args[0] == "offerer";
 
         var config = BuildConfig();

@@ -24,6 +24,7 @@ internal static class DataChannelNative
 
     public delegate void DescriptionCallback(int pc, IntPtr sdp, IntPtr type, IntPtr user);
     public delegate void CandidateCallback(int pc, IntPtr cand, IntPtr mid, IntPtr user);
+    public delegate void StateChangeCallback(int pc, int state, IntPtr user);
     public delegate void DataChannelCallback(int pc, int dc, IntPtr user);
     public delegate void OpenCallback(int id, IntPtr user);
     public delegate void ClosedCallback(int id, IntPtr user);
@@ -48,7 +49,7 @@ internal static class DataChannelNative
         [MarshalAs(UnmanagedType.LPStr)] string label);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-    public static extern int rtcCloseDataChannel(int dc);
+    public static extern int rtcClose(int id);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     public static extern int rtcDeleteDataChannel(int dc);
@@ -60,6 +61,9 @@ internal static class DataChannelNative
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     public static extern int rtcSetLocalCandidateCallback(int pc, CandidateCallback cb);
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int rtcSetStateChangeCallback(int pc, StateChangeCallback cb);
 
     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
     public static extern int rtcSetDataChannelCallback(int pc, DataChannelCallback cb);
@@ -91,6 +95,14 @@ internal static class DataChannelNative
     public static extern int rtcAddRemoteCandidate(int pc,
         [MarshalAs(UnmanagedType.LPStr)] string candidate,
         [MarshalAs(UnmanagedType.LPStr)] string mid);
+
+    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+    public static extern int rtcGetSelectedCandidatePair(
+        int pc,
+        IntPtr local,
+        int localSize,
+        IntPtr remote,
+        int remoteSize);
 
     // ---- Messaging ----
 

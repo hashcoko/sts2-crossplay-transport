@@ -9,6 +9,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Steamworks.NET" Version="2024.8.0" />
+  </ItemGroup>
+
   <!-- Copy the macOS arm64 libdatachannel.dylib next to the binary so
        DllImport("datachannel") finds it at runtime on the dev host. On
        other platforms this copy is a no-op because the file doesn't

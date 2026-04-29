@@ -4,9 +4,23 @@
     <RootNamespace>Sts2Crossplay.EchoTest</RootNamespace>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseSts2Steamworks Condition="'$(UseSts2Steamworks)' == ''">false</UseSts2Steamworks>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(UseSts2Steamworks)' != 'true'">
     <PackageReference Include="Steamworks.NET" Version="2024.8.0" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(UseSts2Steamworks)' == 'true' and Exists('$(Sts2DataDir)/Steamworks.NET.dll')">
+    <Reference Include="Steamworks.NET">
+      <HintPath>$(Sts2DataDir)/Steamworks.NET.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckSts2SteamworksReference" BeforeTargets="ResolveReferences" Condition="'$(UseSts2Steamworks)' == 'true'">
+    <Error
+      Text="Sts2DataDir must point to a directory containing Steamworks.NET.dll when UseSts2Steamworks=true"
+      Condition="!Exists('$(Sts2DataDir)/Steamworks.NET.dll')" />
+  </Target>
 </Project>

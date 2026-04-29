@@ -12,7 +12,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Sts2Crossplay.Core/Sts2Crossplay.Core.csproj" />
+    <ProjectReference
+      Include="../Sts2Crossplay.Core/Sts2Crossplay.Core.csproj"
+      AdditionalProperties="UseSts2Steamworks=true;Sts2DataDir=$(Sts2DataDir)" />
   </ItemGroup>
 
   <ItemGroup Condition="Exists('$(Sts2DataDir)/sts2.dll')">
@@ -24,11 +26,15 @@
       <HintPath>$(Sts2DataDir)/0Harmony.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Steamworks.NET">
+      <HintPath>$(Sts2DataDir)/Steamworks.NET.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <Target Name="CheckSts2References" BeforeTargets="ResolveReferences">
     <Error
-      Text="Sts2DataDir must point to a directory containing sts2.dll and 0Harmony.dll"
-      Condition="!Exists('$(Sts2DataDir)/sts2.dll') or !Exists('$(Sts2DataDir)/0Harmony.dll')" />
+      Text="Sts2DataDir must point to a directory containing sts2.dll, 0Harmony.dll, and Steamworks.NET.dll"
+      Condition="!Exists('$(Sts2DataDir)/sts2.dll') or !Exists('$(Sts2DataDir)/0Harmony.dll') or !Exists('$(Sts2DataDir)/Steamworks.NET.dll')" />
   </Target>
 </Project>

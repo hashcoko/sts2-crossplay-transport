@@ -7,11 +7,12 @@ accept original Steam P2P friends AND WebRTC peers, so users with the
 mod installed can play with anyone reachable over the public internet,
 not just direct-connectable Steam friends.
 
-**Status:** Phase 0 spike. The native libdatachannel build pipeline +
-raw P/Invoke bindings + a 2-process echo test are in scope here. The
-higher-level pieces — STS2's `NetHost` / `NetClient` adapter, lobby
-data signaling, and TURN credential acquisition — are scheduled but
-not yet in this repo.
+**Status:** composite transport POC. The native libdatachannel build
+pipeline, lobby-data signaling core, TURN credential client, Steamworks.NET
+lobby adapter, and unit-tested STS2 `NetHost` / `NetClient` adapter are
+in this repo. Full live STS2 3-way gameplay smoke still requires local
+Steamworks native redistributables, a local Slay the Spire 2 install, and
+manual multi-device/account verification.
 
 ## Licenses
 
@@ -118,14 +119,32 @@ server code, Cloudflare API tokens, or the client shared secret.
 
 ## STS2 transport project
 
-`src/Sts2Crossplay.Transport` contains the STS2-facing `NetHost`/`NetClient`
-adapter. It is not built by default public CI because it requires local
-`sts2.dll` and `0Harmony.dll` from a Slay the Spire 2 install.
+`src/Sts2Crossplay.Transport` contains the STS2-facing `NetHost` /
+`NetClient` adapter. It is not built by default public CI because it
+requires local `sts2.dll`, `0Harmony.dll`, and the STS2-bundled
+`Steamworks.NET.dll` from a Slay the Spire 2 install.
 
 ```bash
 dotnet build src/Sts2Crossplay.Transport/Sts2Crossplay.Transport.csproj \
   -p:Sts2DataDir="/path/to/data_sts2_macos_arm64"
 ```
+
+The transport project currently provides:
+
+- `CompositeNetHost`, which routes original Steam P2P peers and WebRTC
+  peers through one STS2 host surface.
+- `WebRtcHost` and `WebRtcClient`, backed by `LobbySignalingChannel` and
+  `IPeerConnectionFactory`.
+- `SteamHostTransport`, a thin adapter over the game's original
+  `SteamHost`.
+- `CompositeHostPatcher`, a Harmony entry that starts a composite host
+  for Steam hosting and switches Steam lobby joins to WebRTC only for
+  compatible modded/mobile lobbies.
+
+The default `Sts2Crossplay.Core` build still uses the public
+Steamworks.NET package for standalone smoke tools. The STS2 transport
+build passes `UseSts2Steamworks=true` so the transport graph uses the
+Steamworks.NET assembly identity bundled with the game.
 
 ## Repo layout
 

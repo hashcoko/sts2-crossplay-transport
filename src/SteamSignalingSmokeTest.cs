@@ -127,7 +127,7 @@ public static class SteamSignalingSmokeTest
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(SteamLobbySmokeTest.FormatSmokeException(ex));
             return 1;
         }
     }

@@ -80,6 +80,10 @@ The Steam lobby smoke commands require:
 The command may create a local `steam_appid.txt` when `--appid` is
 supplied. That file is ignored by git and must not be committed.
 
+Steamworks.NET 2024.8.0 does not provide an `osx-arm64` runtime asset
+in the NuGet package. On Apple Silicon, run the live smoke under an x64
+.NET SDK/Rosetta, or run it on Windows/Linux x64.
+
 Terminal A:
 
 ```bash

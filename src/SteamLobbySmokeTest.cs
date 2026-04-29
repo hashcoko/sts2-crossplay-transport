@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -138,9 +139,22 @@ public static class SteamLobbySmokeTest
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine(ex.Message);
+            Console.Error.WriteLine(FormatSmokeException(ex));
             return 1;
         }
+    }
+
+    internal static string FormatSmokeException(Exception ex)
+    {
+        if (ex is FileNotFoundException fileNotFound &&
+            fileNotFound.FileName?.Contains("Steamworks.NET", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return "Steamworks.NET runtime assembly could not be loaded. " +
+                   "On Apple Silicon, Steamworks.NET 2024.8.0 NuGet does not provide an osx-arm64 runtime asset; " +
+                   "run live smoke on Windows/Linux x64 or under an x64 .NET SDK/Rosetta.";
+        }
+
+        return ex.Message;
     }
 
     private static async Task IgnoreCancellation(Task task)

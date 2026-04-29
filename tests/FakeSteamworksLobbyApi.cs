@@ -10,6 +10,8 @@ namespace Sts2Crossplay.Tests;
 internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
 {
     private readonly Dictionary<ulong, FakeLobby> _lobbies = new();
+    private readonly TaskCompletionSource<ulong> _createdLobby =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
     private ulong _nextLobbyId = 1000;
 
     public FakeSteamworksLobbyApi(ulong localSteamId)
@@ -34,6 +36,8 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         }
         return lobbyId;
     }
+
+    public Task<ulong> WaitForCreatedLobbyAsync() => _createdLobby.Task;
 
     public string? GetLobbyData(ulong lobbyId, string key) =>
         _lobbies.TryGetValue(lobbyId, out var lobby) &&
@@ -101,6 +105,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
     {
         var lobbyId = _nextLobbyId++;
         CreateLobbyForTest(lobbyId, [LocalSteamId]);
+        _createdLobby.TrySetResult(lobbyId);
         return Task.FromResult(new SteamLobbyCreateResult(true, lobbyId, "OK"));
     }
 

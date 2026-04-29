@@ -1,0 +1,156 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Sts2Crossplay.EchoTest.Signaling;
+using Sts2Crossplay.EchoTest.Steam;
+
+namespace Sts2Crossplay.EchoTest;
+
+public static class SteamLobbySmokeTest
+{
+    public static int RunHost(string[] args) =>
+        RunWithRealSteam(args, steam => RunHostAsync(steam, timeoutMilliseconds: 30000));
+
+    public static int RunClient(string[] args) =>
+        RunWithRealSteam(args, steam =>
+        {
+            if (args.Length == 0 ||
+                !ulong.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var lobbyId))
+            {
+                Console.Error.WriteLine("usage: steam-lobby-client <lobbyId> [--appid <id>]");
+                return Task.FromResult(2);
+            }
+            return RunClientAsync(steam, lobbyId, timeoutMilliseconds: 30000);
+        });
+
+    public static async Task<int> RunHostAsync(ISteamworksLobbyApi steam, int timeoutMilliseconds)
+    {
+        using var timeout = new CancellationTokenSource(timeoutMilliseconds);
+        var pump = PumpCallbacksAsync(steam, timeout.Token);
+        var created = await steam.CreateLobbyAsync(SteamLobbyVisibility.FriendsOnly, 4, timeout.Token);
+        if (!created.Success)
+        {
+            Console.Error.WriteLine($"CreateLobby failed: {created.Result}");
+            return 1;
+        }
+
+        var lobbyId = created.LobbyId;
+        using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
+        adapter.SetLobbyData(LobbyDataSchema.ModVersionKey, LobbyDataSchema.ModVersion);
+        adapter.SetLobbyData(LobbyDataSchema.CapsKey, "steam,webrtc");
+        adapter.SetLobbyData(LobbyDataSchema.HostIdKey, steam.LocalSteamId.ToString(CultureInfo.InvariantCulture));
+        adapter.SetLobbyData(LobbyDataSchema.SignalingProtocolKey, LobbyDataSchema.SignalingProtocol);
+        adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
+        Console.Out.WriteLine($"LOBBY {lobbyId}");
+
+        var clientId = await WaitForClientProbeAsync(adapter, timeout.Token);
+        adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeSeenKey(clientId), "host-seen");
+        timeout.Cancel();
+        await IgnoreCancellation(pump);
+        Console.Out.WriteLine($"STEAM LOBBY PROBE OK client={clientId}");
+        return 0;
+    }
+
+    public static async Task<int> RunClientAsync(ISteamworksLobbyApi steam, ulong lobbyId, int timeoutMilliseconds)
+    {
+        using var timeout = new CancellationTokenSource(timeoutMilliseconds);
+        var pump = PumpCallbacksAsync(steam, timeout.Token);
+        var joined = await steam.JoinLobbyAsync(lobbyId, timeout.Token);
+        if (!joined.Success)
+        {
+            Console.Error.WriteLine($"JoinLobby failed: {joined.Result}; lobby={lobbyId}");
+            return 1;
+        }
+
+        using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
+        RequireLobbyKey(adapter, LobbyDataSchema.ModVersionKey);
+        RequireLobbyKey(adapter, LobbyDataSchema.CapsKey);
+        RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey);
+        RequireLobbyKey(adapter, LobbyDataSchema.SignalingProtocolKey);
+        adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
+        adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeClientKey, "client-ready");
+
+        await WaitForMemberValueAsync(
+            adapter,
+            ulong.Parse(RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey), CultureInfo.InvariantCulture),
+            LobbyDataSchema.SteamProbeSeenKey(steam.LocalSteamId),
+            timeout.Token);
+        timeout.Cancel();
+        await IgnoreCancellation(pump);
+        Console.Out.WriteLine("STEAM LOBBY PROBE OK");
+        return 0;
+    }
+
+    internal static async Task PumpCallbacksAsync(ISteamworksLobbyApi steam, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            steam.RunCallbacks();
+            await Task.Delay(TimeSpan.FromMilliseconds(16), cancellationToken);
+        }
+    }
+
+    internal static async Task<ulong> WaitForClientProbeAsync(
+        ILobbyDataAdapter adapter,
+        CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            foreach (var member in adapter.LobbyMembers.Where(id => id != adapter.LocalSteamId))
+            {
+                if (adapter.GetLobbyMemberData(member, LobbyDataSchema.SteamProbeClientKey) is not null)
+                {
+                    return member;
+                }
+            }
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+        }
+        throw new OperationCanceledException(cancellationToken);
+    }
+
+    internal static async Task WaitForMemberValueAsync(
+        ILobbyDataAdapter adapter,
+        ulong memberId,
+        string key,
+        CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            if (adapter.GetLobbyMemberData(memberId, key) is not null) return;
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+        }
+        throw new OperationCanceledException(cancellationToken);
+    }
+
+    internal static string RequireLobbyKey(ILobbyDataAdapter adapter, string key) =>
+        adapter.GetLobbyData(key)
+        ?? throw new InvalidOperationException($"Required lobby key missing: {key}; lobby={adapter.LobbyId}");
+
+    private static int RunWithRealSteam(string[] args, Func<ISteamworksLobbyApi, Task<int>> run)
+    {
+        try
+        {
+            using var appId = SteamAppIdFile.FromArgs(args);
+            using var steam = new SteamworksLobbyApi();
+            return run(steam).GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
+    }
+
+    private static async Task IgnoreCancellation(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+}

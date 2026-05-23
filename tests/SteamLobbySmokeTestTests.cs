@@ -52,4 +52,56 @@ public sealed class SteamLobbySmokeTestTests
         Assert.Contains("Steamworks native library could not be loaded", message);
         Assert.Contains("STEAMWORKS_SDK_REDIST", message);
     }
+
+    [Fact]
+    public void SmokeCommandsParseExplicitTimeout()
+    {
+        Assert.Equal(300000, SteamLobbySmokeTest.ReadTimeoutMilliseconds(
+            ["--appid", "480"],
+            defaultTimeoutMilliseconds: 300000));
+        Assert.Equal(120000, SteamLobbySmokeTest.ReadTimeoutMilliseconds(
+            ["--appid", "480", "--timeout-ms", "120000"],
+            defaultTimeoutMilliseconds: 300000));
+    }
+
+    [Theory]
+    [InlineData("--timeout-ms")]
+    [InlineData("--timeout-ms,0")]
+    [InlineData("--timeout-ms,-1")]
+    [InlineData("--timeout-ms,nope")]
+    public void SmokeCommandsRejectInvalidTimeout(string csvArgs)
+    {
+        var args = csvArgs.Split(',', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Throws<ArgumentException>(() =>
+            SteamLobbySmokeTest.ReadTimeoutMilliseconds(
+                args,
+                defaultTimeoutMilliseconds: 300000));
+    }
+
+    [Fact]
+    public void FormatSmokeExceptionExplainsSmokeTimeout()
+    {
+        var message = SteamLobbySmokeTest.FormatSmokeException(
+            new SteamLobbySmokeTimeoutException(
+                "waiting for a remote client probe",
+                timeoutMilliseconds: 45000,
+                lobbyId: 123,
+                localSteamId: 111,
+                hint: "Start the client with a second Steam account."));
+
+        Assert.Contains("Steam lobby smoke timed out", message);
+        Assert.Contains("waiting for a remote client probe", message);
+        Assert.Contains("lobby=123", message);
+        Assert.Contains("second Steam account", message);
+    }
+
+    [Fact]
+    public void FormatSmokeExceptionDoesNotExposeRawTaskCanceledMessage()
+    {
+        var message = SteamLobbySmokeTest.FormatSmokeException(new OperationCanceledException());
+
+        Assert.DoesNotContain("A task was canceled", message);
+        Assert.Contains("Steam lobby smoke timed out", message);
+    }
 }

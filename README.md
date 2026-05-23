@@ -97,18 +97,22 @@ Terminal A:
 ```bash
 cd src
 export STEAMWORKS_SDK_REDIST=/path/to/steamworks_sdk/redistributable_bin
-dotnet run -- steam-signaling-host --appid 480
+dotnet run -- steam-signaling-host --appid 480 --timeout-ms 600000
 ```
 
 Terminal B:
 
 ```bash
 cd src
-dotnet run -- steam-signaling-client <lobbyId> --appid 480
+dotnet run -- steam-signaling-client <lobbyId> --appid 480 --timeout-ms 600000
 ```
 
 Success is `STEAM SIGNALING OK` in both terminals after 10 ping/pong
 messages.
+
+The default timeout is 5 minutes. Timeout failures report the stage,
+lobby id, and a reminder that the real Steam smoke needs a second Steam
+account or machine for the remote peer.
 
 ## TURN credentials
 

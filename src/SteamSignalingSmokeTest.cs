@@ -10,9 +10,17 @@ namespace Sts2Crossplay.EchoTest;
 
 public static class SteamSignalingSmokeTest
 {
+    private const int DefaultTimeoutMilliseconds = 300000;
+
     public static int RunHost(string[] args) =>
         RunWithRealSteam(args, steam =>
-            RunHostAsync(steam, new NativePeerConnectionFactory(), existingLobbyId: null, timeoutMilliseconds: 45000));
+            RunHostAsync(
+                steam,
+                new NativePeerConnectionFactory(),
+                existingLobbyId: null,
+                timeoutMilliseconds: SteamLobbySmokeTest.ReadTimeoutMilliseconds(
+                    args,
+                    DefaultTimeoutMilliseconds)));
 
     public static int RunClient(string[] args) =>
         RunWithRealSteam(args, steam =>
@@ -20,10 +28,16 @@ public static class SteamSignalingSmokeTest
             if (args.Length == 0 ||
                 !ulong.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var lobbyId))
             {
-                Console.Error.WriteLine("usage: steam-signaling-client <lobbyId> [--appid <id>]");
+                Console.Error.WriteLine("usage: steam-signaling-client <lobbyId> [--appid <id>] [--timeout-ms <ms>]");
                 return Task.FromResult(2);
             }
-            return RunClientAsync(steam, new NativePeerConnectionFactory(), lobbyId, timeoutMilliseconds: 45000);
+            return RunClientAsync(
+                steam,
+                new NativePeerConnectionFactory(),
+                lobbyId,
+                timeoutMilliseconds: SteamLobbySmokeTest.ReadTimeoutMilliseconds(
+                    args,
+                    DefaultTimeoutMilliseconds));
         });
 
     public static async Task<int> RunHostAsync(
@@ -47,7 +61,10 @@ public static class SteamSignalingSmokeTest
         adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
         Console.Out.WriteLine($"LOBBY {lobbyId}");
 
-        var remoteSteamId = await SteamLobbySmokeTest.WaitForClientProbeAsync(adapter, timeout.Token);
+        var remoteSteamId = await SteamLobbySmokeTest.WaitForClientProbeAsync(
+            adapter,
+            timeout.Token,
+            timeoutMilliseconds);
         using var channel = new LobbySignalingChannel(adapter, peerFactory, remoteSteamId);
         using var data = await channel.ConnectAsHostAsync(timeout.Token);
 
@@ -68,7 +85,12 @@ public static class SteamSignalingSmokeTest
             data.Send(Encoding.UTF8.GetBytes($"ping-{i}"));
         }
 
-        await done.Task.WaitAsync(timeout.Token);
+        await SteamLobbySmokeTest.WaitForCompletionAsync(
+            done.Task,
+            "waiting for WebRTC ping/pong completion",
+            adapter,
+            timeoutMilliseconds,
+            timeout.Token);
         timeout.Cancel();
         await IgnoreCancellation(pump);
         Console.Out.WriteLine("STEAM SIGNALING OK");
@@ -110,7 +132,12 @@ public static class SteamSignalingSmokeTest
             if (Interlocked.Increment(ref sent) >= 10) done.TrySetResult();
         };
 
-        await done.Task.WaitAsync(timeout.Token);
+        await SteamLobbySmokeTest.WaitForCompletionAsync(
+            done.Task,
+            "waiting for WebRTC ping/pong completion",
+            adapter,
+            timeoutMilliseconds,
+            timeout.Token);
         timeout.Cancel();
         await IgnoreCancellation(pump);
         Console.Out.WriteLine("STEAM SIGNALING OK");

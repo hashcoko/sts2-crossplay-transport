@@ -11,8 +11,12 @@ namespace Sts2Crossplay.EchoTest;
 
 public static class SteamLobbySmokeTest
 {
+    internal const int DefaultTimeoutMilliseconds = 300000;
+
     public static int RunHost(string[] args) =>
-        RunWithRealSteam(args, steam => RunHostAsync(steam, timeoutMilliseconds: 30000));
+        RunWithRealSteam(args, steam => RunHostAsync(
+            steam,
+            ReadTimeoutMilliseconds(args, DefaultTimeoutMilliseconds)));
 
     public static int RunClient(string[] args) =>
         RunWithRealSteam(args, steam =>
@@ -20,10 +24,13 @@ public static class SteamLobbySmokeTest
             if (args.Length == 0 ||
                 !ulong.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var lobbyId))
             {
-                Console.Error.WriteLine("usage: steam-lobby-client <lobbyId> [--appid <id>]");
+                Console.Error.WriteLine("usage: steam-lobby-client <lobbyId> [--appid <id>] [--timeout-ms <ms>]");
                 return Task.FromResult(2);
             }
-            return RunClientAsync(steam, lobbyId, timeoutMilliseconds: 30000);
+            return RunClientAsync(
+                steam,
+                lobbyId,
+                ReadTimeoutMilliseconds(args, DefaultTimeoutMilliseconds));
         });
 
     public static async Task<int> RunHostAsync(ISteamworksLobbyApi steam, int timeoutMilliseconds)
@@ -46,7 +53,10 @@ public static class SteamLobbySmokeTest
         adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
         Console.Out.WriteLine($"LOBBY {lobbyId}");
 
-        var clientId = await WaitForClientProbeAsync(adapter, timeout.Token);
+        var clientId = await WaitForClientProbeAsync(
+            adapter,
+            timeout.Token,
+            timeoutMilliseconds);
         adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeSeenKey(clientId), "host-seen");
         timeout.Cancel();
         await IgnoreCancellation(pump);
@@ -77,7 +87,8 @@ public static class SteamLobbySmokeTest
             adapter,
             ulong.Parse(RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey), CultureInfo.InvariantCulture),
             LobbyDataSchema.SteamProbeSeenKey(steam.LocalSteamId),
-            timeout.Token);
+            timeout.Token,
+            timeoutMilliseconds);
         timeout.Cancel();
         await IgnoreCancellation(pump);
         Console.Out.WriteLine("STEAM LOBBY PROBE OK");
@@ -95,7 +106,8 @@ public static class SteamLobbySmokeTest
 
     internal static async Task<ulong> WaitForClientProbeAsync(
         ILobbyDataAdapter adapter,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int timeoutMilliseconds)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -106,23 +118,57 @@ public static class SteamLobbySmokeTest
                     return member;
                 }
             }
-            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+            await DelayOrTimeoutAsync(
+                TimeSpan.FromMilliseconds(100),
+                "waiting for a remote client probe",
+                adapter,
+                timeoutMilliseconds,
+                cancellationToken);
         }
-        throw new OperationCanceledException(cancellationToken);
+        throw CreateTimeout(
+            "waiting for a remote client probe",
+            adapter,
+            timeoutMilliseconds);
     }
 
     internal static async Task WaitForMemberValueAsync(
         ILobbyDataAdapter adapter,
         ulong memberId,
         string key,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int timeoutMilliseconds)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             if (adapter.GetLobbyMemberData(memberId, key) is not null) return;
-            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+            await DelayOrTimeoutAsync(
+                TimeSpan.FromMilliseconds(100),
+                $"waiting for member {memberId} key {key}",
+                adapter,
+                timeoutMilliseconds,
+                cancellationToken);
         }
-        throw new OperationCanceledException(cancellationToken);
+        throw CreateTimeout(
+            $"waiting for member {memberId} key {key}",
+            adapter,
+            timeoutMilliseconds);
+    }
+
+    internal static async Task WaitForCompletionAsync(
+        Task task,
+        string stage,
+        ILobbyDataAdapter adapter,
+        int timeoutMilliseconds,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await task.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw CreateTimeout(stage, adapter, timeoutMilliseconds);
+        }
     }
 
     internal static string RequireLobbyKey(ILobbyDataAdapter adapter, string key) =>
@@ -146,6 +192,18 @@ public static class SteamLobbySmokeTest
 
     internal static string FormatSmokeException(Exception ex)
     {
+        if (ex is SteamLobbySmokeTimeoutException timeout)
+        {
+            return timeout.Message;
+        }
+
+        if (ex is OperationCanceledException)
+        {
+            return "Steam lobby smoke timed out or was canceled before completion. " +
+                   "If this happened after LOBBY was printed, start the client with a second Steam account or machine " +
+                   "and pass the printed lobby id to the matching client command.";
+        }
+
         if (ex is FileNotFoundException fileNotFound &&
             fileNotFound.FileName?.Contains("Steamworks.NET", StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -165,6 +223,60 @@ public static class SteamLobbySmokeTest
         return ex.Message;
     }
 
+    internal static int ReadTimeoutMilliseconds(string[] args, int defaultTimeoutMilliseconds)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] != "--timeout-ms") continue;
+            if (i + 1 >= args.Length)
+            {
+                throw new ArgumentException("--timeout-ms must be followed by a positive integer number of milliseconds");
+            }
+
+            if (int.TryParse(
+                    args[i + 1],
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var timeoutMilliseconds) &&
+                timeoutMilliseconds > 0)
+            {
+                return timeoutMilliseconds;
+            }
+
+            throw new ArgumentException("--timeout-ms must be a positive integer number of milliseconds");
+        }
+
+        return defaultTimeoutMilliseconds;
+    }
+
+    private static async Task DelayOrTimeoutAsync(
+        TimeSpan delay,
+        string stage,
+        ILobbyDataAdapter adapter,
+        int timeoutMilliseconds,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(delay, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw CreateTimeout(stage, adapter, timeoutMilliseconds);
+        }
+    }
+
+    private static SteamLobbySmokeTimeoutException CreateTimeout(
+        string stage,
+        ILobbyDataAdapter adapter,
+        int timeoutMilliseconds) =>
+        new(
+            stage,
+            timeoutMilliseconds,
+            adapter.LobbyId,
+            adapter.LocalSteamId,
+            "Use a different Steam account or machine for the remote peer, then run the matching client command with the printed LOBBY id.");
+
     private static async Task IgnoreCancellation(Task task)
     {
         try
@@ -174,5 +286,41 @@ public static class SteamLobbySmokeTest
         catch (OperationCanceledException)
         {
         }
+    }
+}
+
+internal sealed class SteamLobbySmokeTimeoutException : TimeoutException
+{
+    public SteamLobbySmokeTimeoutException(
+        string stage,
+        int timeoutMilliseconds,
+        ulong? lobbyId,
+        ulong? localSteamId,
+        string hint)
+        : base(FormatMessage(stage, timeoutMilliseconds, lobbyId, localSteamId, hint))
+    {
+        Stage = stage;
+        TimeoutMilliseconds = timeoutMilliseconds;
+        LobbyId = lobbyId;
+        LocalSteamId = localSteamId;
+        Hint = hint;
+    }
+
+    public string Stage { get; }
+    public int TimeoutMilliseconds { get; }
+    public ulong? LobbyId { get; }
+    public ulong? LocalSteamId { get; }
+    public string Hint { get; }
+
+    private static string FormatMessage(
+        string stage,
+        int timeoutMilliseconds,
+        ulong? lobbyId,
+        ulong? localSteamId,
+        string hint)
+    {
+        var lobbyPart = lobbyId.HasValue ? $"; lobby={lobbyId.Value}" : "";
+        var localPart = localSteamId.HasValue ? $"; localSteamId={localSteamId.Value}" : "";
+        return $"Steam lobby smoke timed out while {stage} after {timeoutMilliseconds}ms{lobbyPart}{localPart}. {hint}";
     }
 }

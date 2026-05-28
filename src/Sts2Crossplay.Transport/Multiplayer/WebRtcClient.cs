@@ -12,6 +12,8 @@ public sealed class WebRtcClient : NetClient
 {
     private readonly ILobbyDataAdapter _lobby;
     private readonly IPeerConnectionFactory _peerFactory;
+    private readonly string _memberCaps;
+    private readonly string? _memberPlatform;
     private WebRtcConnection? _connection;
     private LobbySignalingChannel? _signaling;
     private ulong _hostNetId;
@@ -20,11 +22,15 @@ public sealed class WebRtcClient : NetClient
     public WebRtcClient(
         INetClientHandler handler,
         ILobbyDataAdapter lobby,
-        IPeerConnectionFactory peerFactory)
+        IPeerConnectionFactory peerFactory,
+        string memberCaps = LobbyDataSchema.WebRtcCaps,
+        string? memberPlatform = null)
         : base(handler)
     {
         _lobby = lobby;
         _peerFactory = peerFactory;
+        _memberCaps = memberCaps;
+        _memberPlatform = memberPlatform;
     }
 
     public override bool IsConnected => _connected;
@@ -42,7 +48,11 @@ public sealed class WebRtcClient : NetClient
         }
 
         _hostNetId = hostId;
-        _lobby.SetLobbyMemberData(LobbyDataSchema.CapsKey, "webrtc");
+        _lobby.SetLobbyMemberData(LobbyDataSchema.CapsKey, _memberCaps);
+        if (!string.IsNullOrWhiteSpace(_memberPlatform))
+        {
+            _lobby.SetLobbyMemberData(LobbyDataSchema.PlatformKey, _memberPlatform);
+        }
         _signaling = new LobbySignalingChannel(_lobby, _peerFactory, hostId);
 
         var data = await _signaling.ConnectAsClientAsync(cancellationToken);

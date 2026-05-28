@@ -27,6 +27,21 @@ public sealed class WebRtcClientTests
     }
 
     [Fact]
+    public async Task ConnectToLobbyAsync_can_advertise_mobile_peer_marker()
+    {
+        using var fixture = new WebRtcClientFixture();
+
+        await fixture.ConnectMobileClientAsync();
+
+        Assert.Equal(
+            "webrtc-mobile",
+            fixture.ClientLobby.GetLobbyMemberData(222, LobbyDataSchema.CapsKey));
+        Assert.Equal(
+            "mobile",
+            fixture.ClientLobby.GetLobbyMemberData(222, LobbyDataSchema.PlatformKey));
+    }
+
+    [Fact]
     public async Task SendMessageToHost_sends_exactly_length_bytes()
     {
         using var fixture = new WebRtcClientFixture();
@@ -88,6 +103,20 @@ public sealed class WebRtcClientTests
         public async Task<WebRtcClient> ConnectClientAsync()
         {
             var client = new WebRtcClient(Handler, ClientLobby, _peerFactory);
+            var error = await client.ConnectToLobbyAsync(CancellationToken.None);
+            HostChannel = await _hostChannelTask;
+            Assert.Null(error);
+            return client;
+        }
+
+        public async Task<WebRtcClient> ConnectMobileClientAsync()
+        {
+            var client = new WebRtcClient(
+                Handler,
+                ClientLobby,
+                _peerFactory,
+                memberCaps: LobbyDataSchema.MobileWebRtcCaps,
+                memberPlatform: LobbyDataSchema.MobilePlatform);
             var error = await client.ConnectToLobbyAsync(CancellationToken.None);
             HostChannel = await _hostChannelTask;
             Assert.Null(error);

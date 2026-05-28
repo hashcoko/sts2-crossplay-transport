@@ -51,12 +51,12 @@ public sealed class WebRtcHost : NetHost, IWebRtcHostTransport
     public Task<NetErrorInfo?> StartHostAsync(CancellationToken cancellationToken)
     {
         _lobby.SetLobbyData(LobbyDataSchema.ModVersionKey, LobbyDataSchema.ModVersion);
-        _lobby.SetLobbyData(LobbyDataSchema.CapsKey, "steam,webrtc");
+        _lobby.SetLobbyData(LobbyDataSchema.CapsKey, LobbyDataSchema.SteamWebRtcCaps);
         _lobby.SetLobbyData(
             LobbyDataSchema.HostIdKey,
             NetId.ToString(CultureInfo.InvariantCulture));
         _lobby.SetLobbyData(LobbyDataSchema.SignalingProtocolKey, LobbyDataSchema.SignalingProtocol);
-        _lobby.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
+        _lobby.SetLobbyMemberData(LobbyDataSchema.CapsKey, LobbyDataSchema.SteamWebRtcCaps);
         _lobby.MemberJoined += OnMemberJoined;
         _lobby.LobbyDataUpdated += OnLobbyDataUpdated;
         _closed = false;

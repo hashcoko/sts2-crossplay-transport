@@ -17,8 +17,6 @@ namespace Sts2Crossplay.Transport.Patches;
 
 public static class CompositeHostPatcher
 {
-    private const string PlatformKey = "platform";
-    private const string MobilePlatformValue = "mobile";
     private static readonly FieldInfo NetHostField =
         typeof(NetHostGameService).GetField("_netHost", BindingFlags.Instance | BindingFlags.NonPublic)
         ?? throw new InvalidOperationException("NetHostGameService._netHost field was not found.");
@@ -65,14 +63,14 @@ public static class CompositeHostPatcher
             if (caps.Split(',')
                 .Any(cap => string.Equals(
                     cap.Trim(),
-                    "webrtc-mobile",
+                    LobbyDataSchema.MobileWebRtcCaps,
                     StringComparison.OrdinalIgnoreCase)))
             {
                 return true;
             }
 
-            var platform = lobby.GetLobbyMemberData(member, PlatformKey) ?? "";
-            if (string.Equals(platform, MobilePlatformValue, StringComparison.OrdinalIgnoreCase))
+            var platform = lobby.GetLobbyMemberData(member, LobbyDataSchema.PlatformKey) ?? "";
+            if (string.Equals(platform, LobbyDataSchema.MobilePlatform, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }

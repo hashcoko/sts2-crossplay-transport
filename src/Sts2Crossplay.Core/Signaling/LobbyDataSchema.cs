@@ -9,10 +9,15 @@ public static class LobbyDataSchema
 {
     public const string ModVersionKey = "mod_version";
     public const string CapsKey = "caps";
+    public const string PlatformKey = "platform";
     public const string HostIdKey = "host_id";
     public const string SignalingProtocolKey = "signaling_protocol";
     public const string ModVersion = "1";
     public const string SignalingProtocol = "v1";
+    public const string WebRtcCaps = "webrtc";
+    public const string SteamWebRtcCaps = "steam,webrtc";
+    public const string MobileWebRtcCaps = "webrtc-mobile";
+    public const string MobilePlatform = "mobile";
     public const int MaxCandidateSequence = 64;
     public const int MaxSteamLobbyKeyBytes = 255;
     public const int MaxSteamLobbyValueBytes = 8192;
@@ -33,6 +38,7 @@ public static class LobbyDataSchema
     {
         yield return ModVersionKey;
         yield return CapsKey;
+        yield return PlatformKey;
         yield return HostIdKey;
         yield return SignalingProtocolKey;
         yield return SteamProbeHostKey;

@@ -39,7 +39,9 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
     public bool IsInitialized { get; set; } = true;
     public ulong LocalSteamId { get; }
     public bool FailSetLobbyData { get; set; }
+    public int RunCallbacksCount { get; private set; }
     public SteamLobbyCreateResult? NextCreateLobbyResult { get; set; }
+    public SteamLobbyJoinResult? NextJoinLobbyResult { get; set; }
 
     public event Action<SteamLobbyDataUpdate>? LobbyDataUpdated
     {
@@ -149,6 +151,12 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         ulong lobbyId,
         CancellationToken cancellationToken)
     {
+        if (NextJoinLobbyResult is { } result)
+        {
+            NextJoinLobbyResult = null;
+            return Task.FromResult(result);
+        }
+
         var lobby = GetLobby(lobbyId);
         if (!lobby.MemberData.ContainsKey(LocalSteamId))
         {
@@ -175,6 +183,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
 
     public void RunCallbacks()
     {
+        RunCallbacksCount++;
     }
 
     public void Dispose()

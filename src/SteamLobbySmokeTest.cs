@@ -42,6 +42,8 @@ public static class SteamLobbySmokeTest
         if (!created.Success)
         {
             Console.Error.WriteLine($"CreateLobby failed: {created.Result}");
+            timeout.Cancel();
+            await IgnoreCancellation(pump);
             return 1;
         }
 
@@ -73,6 +75,8 @@ public static class SteamLobbySmokeTest
         if (!joined.Success)
         {
             Console.Error.WriteLine($"JoinLobby failed: {joined.Result}; lobby={lobbyId}");
+            timeout.Cancel();
+            await IgnoreCancellation(pump);
             return 1;
         }
 
@@ -84,6 +88,8 @@ public static class SteamLobbySmokeTest
             CultureInfo.InvariantCulture);
         if (RejectSameSteamAccountClient(steam, hostId))
         {
+            timeout.Cancel();
+            await IgnoreCancellation(pump);
             return 1;
         }
         RequireLobbyKey(adapter, LobbyDataSchema.SignalingProtocolKey);

@@ -122,6 +122,8 @@ public static class SteamSignalingSmokeTest
         if (!joined.Success)
         {
             Console.Error.WriteLine($"JoinLobby failed: {joined.Result}; lobby={lobbyId}");
+            timeout.Cancel();
+            await IgnoreCancellation(pump);
             return 1;
         }
 
@@ -131,6 +133,8 @@ public static class SteamSignalingSmokeTest
             CultureInfo.InvariantCulture);
         if (SteamLobbySmokeTest.RejectSameSteamAccountClient(steam, hostId))
         {
+            timeout.Cancel();
+            await IgnoreCancellation(pump);
             return 1;
         }
         adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");

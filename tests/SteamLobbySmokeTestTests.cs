@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Sts2Crossplay.EchoTest;
 using Sts2Crossplay.EchoTest.Signaling;
+using Sts2Crossplay.EchoTest.Steam;
 using Xunit;
 
 namespace Sts2Crossplay.Tests;
@@ -59,6 +60,56 @@ public sealed class SteamLobbySmokeTestTests
 
         Assert.Equal(1, result);
         Assert.Null(api.GetLobbyMemberData(lobbyId, 111, LobbyDataSchema.SteamProbeClientKey));
+    }
+
+    [Fact]
+    public async Task HostProbeStopsCallbackPumpWhenCreateLobbyFails()
+    {
+        var api = new FakeSteamworksLobbyApi(localSteamId: 111)
+        {
+            NextCreateLobbyResult = new SteamLobbyCreateResult(
+                Success: false,
+                LobbyId: 0,
+                Result: "AccessDenied"),
+        };
+
+        var result = await SteamLobbySmokeTest.RunHostAsync(api, timeoutMilliseconds: 1000);
+
+        Assert.Equal(1, result);
+        await AssertCallbackPumpStoppedAsync(api);
+    }
+
+    [Fact]
+    public async Task ClientProbeStopsCallbackPumpWhenJoinLobbyFails()
+    {
+        var api = new FakeSteamworksLobbyApi(localSteamId: 222)
+        {
+            NextJoinLobbyResult = new SteamLobbyJoinResult(
+                Success: false,
+                LobbyId: 999,
+                Result: "AccessDenied"),
+        };
+
+        var result = await SteamLobbySmokeTest.RunClientAsync(api, 999, timeoutMilliseconds: 1000);
+
+        Assert.Equal(1, result);
+        await AssertCallbackPumpStoppedAsync(api);
+    }
+
+    [Fact]
+    public async Task ClientProbeStopsCallbackPumpWhenSameSteamAccountRejected()
+    {
+        var api = new FakeSteamworksLobbyApi(localSteamId: 111);
+        var lobbyId = api.CreateLobbyForTest(999, [111]);
+        api.SetLobbyData(lobbyId, LobbyDataSchema.ModVersionKey, LobbyDataSchema.ModVersion);
+        api.SetLobbyData(lobbyId, LobbyDataSchema.CapsKey, "steam,webrtc");
+        api.SetLobbyData(lobbyId, LobbyDataSchema.HostIdKey, "111");
+        api.SetLobbyData(lobbyId, LobbyDataSchema.SignalingProtocolKey, LobbyDataSchema.SignalingProtocol);
+
+        var result = await SteamLobbySmokeTest.RunClientAsync(api, lobbyId, timeoutMilliseconds: 1000);
+
+        Assert.Equal(1, result);
+        await AssertCallbackPumpStoppedAsync(api);
     }
 
     [Fact]
@@ -158,5 +209,15 @@ public sealed class SteamLobbySmokeTestTests
         Assert.DoesNotContain("4242424242424242", message);
         Assert.Contains("<local path>", message);
         Assert.Contains("localSteamId=<redacted>", message);
+    }
+
+    private static async Task AssertCallbackPumpStoppedAsync(FakeSteamworksLobbyApi api)
+    {
+        var callbacksAfterReturn = api.RunCallbacksCount;
+        Assert.True(callbacksAfterReturn > 0);
+
+        await Task.Delay(80);
+
+        Assert.Equal(callbacksAfterReturn, api.RunCallbacksCount);
     }
 }

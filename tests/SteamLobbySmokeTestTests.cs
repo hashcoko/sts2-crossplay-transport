@@ -146,4 +146,17 @@ public sealed class SteamLobbySmokeTestTests
         Assert.DoesNotContain("A task was canceled", message);
         Assert.Contains("Steam lobby smoke timed out", message);
     }
+
+    [Fact]
+    public void FormatSmokeExceptionSanitizesUnexpectedExceptionMessages()
+    {
+        var message = SteamLobbySmokeTest.FormatSmokeException(
+            new InvalidOperationException(
+                "Probe failed at /Users/example/private/sts2 with localSteamId=4242424242424242"));
+
+        Assert.DoesNotContain("/Users/example/private", message);
+        Assert.DoesNotContain("4242424242424242", message);
+        Assert.Contains("<local path>", message);
+        Assert.Contains("localSteamId=<redacted>", message);
+    }
 }

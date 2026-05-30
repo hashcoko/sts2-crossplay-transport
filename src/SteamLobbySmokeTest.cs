@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Sts2Crossplay.EchoTest.Signaling;
@@ -241,7 +242,28 @@ public static class SteamLobbySmokeTest
                    "and rebuild so libsteam_api.dylib, libsteam_api.so, or steam_api64.dll is copied next to EchoTest.";
         }
 
-        return ex.Message;
+        return SanitizeUnexpectedSmokeMessage(ex.Message);
+    }
+
+    private static string SanitizeUnexpectedSmokeMessage(string message)
+    {
+        var sanitized = Regex.Replace(
+            message,
+            @"(?i)\b(localSteamId|steamId)\s*=\s*\d{15,20}\b",
+            "$1=<redacted>");
+        sanitized = Regex.Replace(
+            sanitized,
+            @"(?i)\bSteamID\s*:\s*\d{15,20}\b",
+            "SteamID=<redacted>");
+        sanitized = Regex.Replace(
+            sanitized,
+            @"(/Users|/home)/[^\s'""),;]+",
+            "<local path>");
+        sanitized = Regex.Replace(
+            sanitized,
+            @"[A-Za-z]:\\Users\\[^\s'""),;]+",
+            "<local path>");
+        return sanitized;
     }
 
     internal static int ReadTimeoutMilliseconds(string[] args, int defaultTimeoutMilliseconds)

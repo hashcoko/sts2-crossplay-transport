@@ -38,74 +38,82 @@ public static class SteamLobbySmokeTest
     {
         using var timeout = new CancellationTokenSource(timeoutMilliseconds);
         var pump = PumpCallbacksAsync(steam, timeout.Token);
-        var created = await steam.CreateLobbyAsync(SteamLobbyVisibility.FriendsOnly, 4, timeout.Token);
-        if (!created.Success)
+        ulong? lobbyToLeave = null;
+        try
         {
-            Console.Error.WriteLine($"CreateLobby failed: {created.Result}");
-            timeout.Cancel();
-            await IgnoreCancellation(pump);
-            return 1;
+            var created = await steam.CreateLobbyAsync(SteamLobbyVisibility.FriendsOnly, 4, timeout.Token);
+            if (!created.Success)
+            {
+                Console.Error.WriteLine($"CreateLobby failed: {created.Result}");
+                return 1;
+            }
+
+            var lobbyId = created.LobbyId;
+            lobbyToLeave = lobbyId;
+            using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
+            adapter.SetLobbyData(LobbyDataSchema.ModVersionKey, LobbyDataSchema.ModVersion);
+            adapter.SetLobbyData(LobbyDataSchema.CapsKey, "steam,webrtc");
+            adapter.SetLobbyData(LobbyDataSchema.HostIdKey, steam.LocalSteamId.ToString(CultureInfo.InvariantCulture));
+            adapter.SetLobbyData(LobbyDataSchema.SignalingProtocolKey, LobbyDataSchema.SignalingProtocol);
+            adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
+            Console.Out.WriteLine($"LOBBY {lobbyId}");
+
+            var clientId = await WaitForClientProbeAsync(
+                adapter,
+                timeout.Token,
+                timeoutMilliseconds);
+            adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeSeenKey(clientId), "host-seen");
+            Console.Out.WriteLine($"STEAM LOBBY PROBE OK client={clientId}");
+            return 0;
         }
-
-        var lobbyId = created.LobbyId;
-        using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
-        adapter.SetLobbyData(LobbyDataSchema.ModVersionKey, LobbyDataSchema.ModVersion);
-        adapter.SetLobbyData(LobbyDataSchema.CapsKey, "steam,webrtc");
-        adapter.SetLobbyData(LobbyDataSchema.HostIdKey, steam.LocalSteamId.ToString(CultureInfo.InvariantCulture));
-        adapter.SetLobbyData(LobbyDataSchema.SignalingProtocolKey, LobbyDataSchema.SignalingProtocol);
-        adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
-        Console.Out.WriteLine($"LOBBY {lobbyId}");
-
-        var clientId = await WaitForClientProbeAsync(
-            adapter,
-            timeout.Token,
-            timeoutMilliseconds);
-        adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeSeenKey(clientId), "host-seen");
-        timeout.Cancel();
-        await IgnoreCancellation(pump);
-        Console.Out.WriteLine($"STEAM LOBBY PROBE OK client={clientId}");
-        return 0;
+        finally
+        {
+            await LeaveLobbyAndStopPumpAsync(steam, lobbyToLeave, timeout, pump);
+        }
     }
 
     public static async Task<int> RunClientAsync(ISteamworksLobbyApi steam, ulong lobbyId, int timeoutMilliseconds)
     {
         using var timeout = new CancellationTokenSource(timeoutMilliseconds);
         var pump = PumpCallbacksAsync(steam, timeout.Token);
-        var joined = await steam.JoinLobbyAsync(lobbyId, timeout.Token);
-        if (!joined.Success)
+        ulong? lobbyToLeave = null;
+        try
         {
-            Console.Error.WriteLine($"JoinLobby failed: {joined.Result}; lobby={lobbyId}");
-            timeout.Cancel();
-            await IgnoreCancellation(pump);
-            return 1;
-        }
+            var joined = await steam.JoinLobbyAsync(lobbyId, timeout.Token);
+            if (!joined.Success)
+            {
+                Console.Error.WriteLine($"JoinLobby failed: {joined.Result}; lobby={lobbyId}");
+                return 1;
+            }
 
-        using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
-        RequireLobbyKey(adapter, LobbyDataSchema.ModVersionKey);
-        RequireLobbyKey(adapter, LobbyDataSchema.CapsKey);
-        var hostId = ulong.Parse(
-            RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey),
-            CultureInfo.InvariantCulture);
-        if (RejectSameSteamAccountClient(steam, hostId))
+            lobbyToLeave = lobbyId;
+            using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
+            RequireLobbyKey(adapter, LobbyDataSchema.ModVersionKey);
+            RequireLobbyKey(adapter, LobbyDataSchema.CapsKey);
+            var hostId = ulong.Parse(
+                RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey),
+                CultureInfo.InvariantCulture);
+            if (RejectSameSteamAccountClient(steam, hostId))
+            {
+                return 1;
+            }
+            RequireLobbyKey(adapter, LobbyDataSchema.SignalingProtocolKey);
+            adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
+            adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeClientKey, "client-ready");
+
+            await WaitForMemberValueAsync(
+                adapter,
+                hostId,
+                LobbyDataSchema.SteamProbeSeenKey(steam.LocalSteamId),
+                timeout.Token,
+                timeoutMilliseconds);
+            Console.Out.WriteLine("STEAM LOBBY PROBE OK");
+            return 0;
+        }
+        finally
         {
-            timeout.Cancel();
-            await IgnoreCancellation(pump);
-            return 1;
+            await LeaveLobbyAndStopPumpAsync(steam, lobbyToLeave, timeout, pump);
         }
-        RequireLobbyKey(adapter, LobbyDataSchema.SignalingProtocolKey);
-        adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
-        adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeClientKey, "client-ready");
-
-        await WaitForMemberValueAsync(
-            adapter,
-            hostId,
-            LobbyDataSchema.SteamProbeSeenKey(steam.LocalSteamId),
-            timeout.Token,
-            timeoutMilliseconds);
-        timeout.Cancel();
-        await IgnoreCancellation(pump);
-        Console.Out.WriteLine("STEAM LOBBY PROBE OK");
-        return 0;
     }
 
     internal static async Task PumpCallbacksAsync(ISteamworksLobbyApi steam, CancellationToken cancellationToken)
@@ -335,6 +343,20 @@ public static class SteamLobbySmokeTest
         catch (OperationCanceledException)
         {
         }
+    }
+
+    internal static async Task LeaveLobbyAndStopPumpAsync(
+        ISteamworksLobbyApi steam,
+        ulong? lobbyId,
+        CancellationTokenSource timeout,
+        Task pump)
+    {
+        if (lobbyId.HasValue)
+        {
+            steam.LeaveLobby(lobbyId.Value);
+        }
+        timeout.Cancel();
+        await IgnoreCancellation(pump);
     }
 }
 

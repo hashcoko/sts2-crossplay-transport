@@ -30,6 +30,8 @@ public sealed class SteamSignalingSmokeTestTests
         var results = await Task.WhenAll(hostTask, clientTask);
 
         Assert.Equal(new[] { 0, 0 }, results);
+        Assert.DoesNotContain(111UL, hostApi.GetLobbyMembers(lobbyId));
+        Assert.DoesNotContain(222UL, hostApi.GetLobbyMembers(lobbyId));
     }
 
     [Fact]
@@ -49,6 +51,8 @@ public sealed class SteamSignalingSmokeTestTests
             timeoutMilliseconds: 1000);
 
         Assert.Equal(1, result);
+        Assert.Contains(lobbyId, api.LeaveLobbyCalls);
+        Assert.DoesNotContain(111UL, api.GetLobbyMembers(lobbyId));
     }
 
     [Fact]
@@ -110,6 +114,8 @@ public sealed class SteamSignalingSmokeTestTests
 
         Assert.Equal(1, result);
         await AssertCallbackPumpStoppedAsync(api);
+        Assert.Contains(lobbyId, api.LeaveLobbyCalls);
+        Assert.DoesNotContain(111UL, api.GetLobbyMembers(lobbyId));
     }
 
     private static async Task AssertCallbackPumpStoppedAsync(FakeSteamworksLobbyApi api)

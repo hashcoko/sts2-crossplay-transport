@@ -42,6 +42,8 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
     public int RunCallbacksCount { get; private set; }
     public SteamLobbyCreateResult? NextCreateLobbyResult { get; set; }
     public SteamLobbyJoinResult? NextJoinLobbyResult { get; set; }
+    public List<(ulong LobbyId, ulong MemberId, string Key, string Value)> MemberDataWrites { get; } = new();
+    public List<ulong> LeaveLobbyCalls { get; } = new();
 
     public event Action<SteamLobbyDataUpdate>? LobbyDataUpdated
     {
@@ -116,6 +118,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
                 SteamLobbyMemberChangeKind.Entered));
         }
         lobby.MemberData[memberId][key] = value;
+        MemberDataWrites.Add((lobbyId, memberId, key, value));
         _eventHub.Publish(new SteamLobbyDataUpdate(lobbyId, memberId, true));
     }
 
@@ -172,6 +175,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
 
     public void LeaveLobby(ulong lobbyId)
     {
+        LeaveLobbyCalls.Add(lobbyId);
         var lobby = GetLobby(lobbyId);
         if (!lobby.MemberData.Remove(LocalSteamId)) return;
         _eventHub.Publish(new SteamLobbyMemberChange(

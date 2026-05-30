@@ -24,7 +24,13 @@ public sealed class SteamLobbySmokeTestTests
         Assert.Equal(0, result);
         Assert.Equal(LobbyDataSchema.ModVersion, api.GetLobbyData(lobbyId, LobbyDataSchema.ModVersionKey));
         Assert.Equal("111", api.GetLobbyData(lobbyId, LobbyDataSchema.HostIdKey));
-        Assert.Equal("host-seen", api.GetLobbyMemberData(lobbyId, 111, LobbyDataSchema.SteamProbeSeenKey(222)));
+        Assert.Contains(
+            api.MemberDataWrites,
+            write => write.LobbyId == lobbyId &&
+                     write.MemberId == 111 &&
+                     write.Key == LobbyDataSchema.SteamProbeSeenKey(222) &&
+                     write.Value == "host-seen");
+        Assert.DoesNotContain(111UL, api.GetLobbyMembers(lobbyId));
     }
 
     [Fact]
@@ -43,7 +49,13 @@ public sealed class SteamLobbySmokeTestTests
         var result = await clientTask;
 
         Assert.Equal(0, result);
-        Assert.Equal("client-ready", api.GetLobbyMemberData(lobbyId, 222, LobbyDataSchema.SteamProbeClientKey));
+        Assert.Contains(
+            api.MemberDataWrites,
+            write => write.LobbyId == lobbyId &&
+                     write.MemberId == 222 &&
+                     write.Key == LobbyDataSchema.SteamProbeClientKey &&
+                     write.Value == "client-ready");
+        Assert.DoesNotContain(222UL, api.GetLobbyMembers(lobbyId));
     }
 
     [Fact]
@@ -60,6 +72,21 @@ public sealed class SteamLobbySmokeTestTests
 
         Assert.Equal(1, result);
         Assert.Null(api.GetLobbyMemberData(lobbyId, 111, LobbyDataSchema.SteamProbeClientKey));
+        Assert.Contains(lobbyId, api.LeaveLobbyCalls);
+        Assert.DoesNotContain(111UL, api.GetLobbyMembers(lobbyId));
+    }
+
+    [Fact]
+    public async Task HostProbeLeavesLobbyAndStopsCallbackPumpWhenWaitingForClientTimesOut()
+    {
+        var api = new FakeSteamworksLobbyApi(localSteamId: 111);
+        var hostTask = SteamLobbySmokeTest.RunHostAsync(api, timeoutMilliseconds: 40);
+
+        var lobbyId = await api.WaitForCreatedLobbyAsync();
+        await Assert.ThrowsAsync<SteamLobbySmokeTimeoutException>(() => hostTask);
+
+        Assert.DoesNotContain(111UL, api.GetLobbyMembers(lobbyId));
+        await AssertCallbackPumpStoppedAsync(api);
     }
 
     [Fact]

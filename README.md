@@ -82,8 +82,9 @@ The command may create a local `steam_appid.txt` when `--appid` is
 supplied. That file is ignored by git and must not be committed.
 
 Steamworks.NET 2024.8.0 does not provide an `osx-arm64` runtime asset
-in the NuGet package. On Apple Silicon, run the live smoke under an x64
-.NET SDK/Rosetta, or run it on Windows/Linux x64.
+in the NuGet package. On Apple Silicon, either run the live smoke under
+an x64 .NET SDK/Rosetta or point the smoke build at the Steamworks.NET
+runtime bundled with a local Slay the Spire 2 install.
 
 Steamworks.NET also needs Valve's native Steamworks redistributable next
 to the test binary. This repo does not include Steamworks SDK binaries.
@@ -109,6 +110,22 @@ dotnet run -- steam-signaling-client <lobbyId> --appid 480 --timeout-ms 600000
 
 Success is `STEAM SIGNALING OK` in both terminals after 10 ping/pong
 messages.
+
+For a MacBook-only Apple Silicon smoke using the STS2-bundled runtime:
+
+```bash
+STS2_DATA_DIR="$HOME/Library/Application Support/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_arm64"
+dotnet build src/EchoTest.csproj \
+  -p:UseSts2Steamworks=true \
+  -p:Sts2DataDir="$STS2_DATA_DIR"
+dotnet run --no-build --project src/EchoTest.csproj -- \
+  steam-lobby-host --appid 2868840 --timeout-ms 600000
+```
+
+Use the printed `LOBBY` id with `steam-lobby-client` from a different
+Steam account or machine for full propagation. A host-only run proves
+Steam initialization and lobby creation, then times out while waiting for
+the remote client probe.
 
 The default timeout is 5 minutes. Timeout failures report the stage,
 lobby id, and a reminder that the real Steam smoke needs a second Steam

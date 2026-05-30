@@ -71,4 +71,18 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup Condition="'$(UseSts2Steamworks)' == 'true' and Exists('$(Sts2DataDir)/Steamworks.NET.dll')">
+    <None Include="$(Sts2DataDir)/Steamworks.NET.dll">
+      <Link>Steamworks.NET.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseSts2Steamworks)' == 'true' and Exists('$(Sts2DataDir)/libsteam_api.dylib')">
+    <None Include="$(Sts2DataDir)/libsteam_api.dylib">
+      <Link>libsteam_api.dylib</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

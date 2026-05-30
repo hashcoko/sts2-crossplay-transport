@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Sts2Crossplay.EchoTest;
 using Sts2Crossplay.EchoTest.Signaling;
@@ -51,6 +52,16 @@ public sealed class SteamLobbySmokeTestTests
 
         Assert.Contains("Steamworks native library could not be loaded", message);
         Assert.Contains("STEAMWORKS_SDK_REDIST", message);
+    }
+
+    [Fact]
+    public void FormatSmokeExceptionMentionsBundledSts2RuntimeOnAppleSilicon()
+    {
+        var message = SteamLobbySmokeTest.FormatSmokeException(
+            new FileNotFoundException("Could not load Steamworks.NET", "Steamworks.NET.dll"));
+
+        Assert.Contains("UseSts2Steamworks=true", message);
+        Assert.Contains("Sts2DataDir", message);
     }
 
     [Fact]

@@ -209,7 +209,9 @@ public static class SteamLobbySmokeTest
         {
             return "Steamworks.NET runtime assembly could not be loaded. " +
                    "On Apple Silicon, Steamworks.NET 2024.8.0 NuGet does not provide an osx-arm64 runtime asset; " +
-                   "run live smoke on Windows/Linux x64 or under an x64 .NET SDK/Rosetta.";
+                   "run live smoke on Windows/Linux x64 or under an x64 .NET SDK/Rosetta, " +
+                   "or rebuild EchoTest with -p:UseSts2Steamworks=true and " +
+                   "-p:Sts2DataDir=<path-to-data_sts2_macos_arm64> so it uses the STS2-bundled Steamworks.NET.dll.";
         }
 
         if (ex is DllNotFoundException dllNotFound &&

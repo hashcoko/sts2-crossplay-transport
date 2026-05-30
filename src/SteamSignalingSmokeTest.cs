@@ -48,18 +48,31 @@ public static class SteamSignalingSmokeTest
     {
         using var timeout = new CancellationTokenSource(timeoutMilliseconds);
         var pump = SteamLobbySmokeTest.PumpCallbacksAsync(steam, timeout.Token);
-        var lobbyId = existingLobbyId ?? (await steam.CreateLobbyAsync(
-            SteamLobbyVisibility.FriendsOnly,
-            4,
-            timeout.Token)).LobbyId;
+        var lobbyId = existingLobbyId;
+        if (!lobbyId.HasValue)
+        {
+            var created = await steam.CreateLobbyAsync(
+                SteamLobbyVisibility.FriendsOnly,
+                4,
+                timeout.Token);
+            if (!created.Success)
+            {
+                Console.Error.WriteLine($"CreateLobby failed: {created.Result}");
+                timeout.Cancel();
+                await IgnoreCancellation(pump);
+                return 1;
+            }
 
-        using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
+            lobbyId = created.LobbyId;
+        }
+
+        using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId.Value);
         adapter.SetLobbyData(LobbyDataSchema.ModVersionKey, LobbyDataSchema.ModVersion);
         adapter.SetLobbyData(LobbyDataSchema.CapsKey, "steam,webrtc");
         adapter.SetLobbyData(LobbyDataSchema.HostIdKey, steam.LocalSteamId.ToString(CultureInfo.InvariantCulture));
         adapter.SetLobbyData(LobbyDataSchema.SignalingProtocolKey, LobbyDataSchema.SignalingProtocol);
         adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
-        Console.Out.WriteLine($"LOBBY {lobbyId}");
+        Console.Out.WriteLine($"LOBBY {lobbyId.Value}");
 
         var remoteSteamId = await SteamLobbySmokeTest.WaitForClientProbeAsync(
             adapter,

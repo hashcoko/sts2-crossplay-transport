@@ -39,6 +39,7 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
     public bool IsInitialized { get; set; } = true;
     public ulong LocalSteamId { get; }
     public bool FailSetLobbyData { get; set; }
+    public SteamLobbyCreateResult? NextCreateLobbyResult { get; set; }
 
     public event Action<SteamLobbyDataUpdate>? LobbyDataUpdated
     {
@@ -132,6 +133,12 @@ internal sealed class FakeSteamworksLobbyApi : ISteamworksLobbyApi
         int maxMembers,
         CancellationToken cancellationToken)
     {
+        if (NextCreateLobbyResult is { } result)
+        {
+            NextCreateLobbyResult = null;
+            return Task.FromResult(result);
+        }
+
         var lobbyId = _nextLobbyIdSource.Value++;
         CreateLobbyForTest(lobbyId, [LocalSteamId]);
         _createdLobby.TrySetResult(lobbyId);

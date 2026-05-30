@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Sts2Crossplay.EchoTest;
 using Sts2Crossplay.EchoTest.Signaling;
+using Sts2Crossplay.EchoTest.Steam;
 using Xunit;
 
 namespace Sts2Crossplay.Tests;
@@ -45,6 +46,26 @@ public sealed class SteamSignalingSmokeTestTests
             api,
             new FakePeerConnectionFactory(),
             lobbyId,
+            timeoutMilliseconds: 1000);
+
+        Assert.Equal(1, result);
+    }
+
+    [Fact]
+    public async Task HostReportsCreateLobbyFailureBeforeStartingSignaling()
+    {
+        var api = new FakeSteamworksLobbyApi(localSteamId: 111)
+        {
+            NextCreateLobbyResult = new SteamLobbyCreateResult(
+                Success: false,
+                LobbyId: 0,
+                Result: "AccessDenied"),
+        };
+
+        var result = await SteamSignalingSmokeTest.RunHostAsync(
+            api,
+            new FakePeerConnectionFactory(),
+            existingLobbyId: null,
             timeoutMilliseconds: 1000);
 
         Assert.Equal(1, result);

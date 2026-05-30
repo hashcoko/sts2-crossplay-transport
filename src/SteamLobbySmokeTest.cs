@@ -341,7 +341,7 @@ internal sealed class SteamLobbySmokeTimeoutException : TimeoutException
         string hint)
     {
         var lobbyPart = lobbyId.HasValue ? $"; lobby={lobbyId.Value}" : "";
-        var localPart = localSteamId.HasValue ? $"; localSteamId={localSteamId.Value}" : "";
+        var localPart = localSteamId.HasValue ? "; localSteamId=<redacted>" : "";
         return $"Steam lobby smoke timed out while {stage} after {timeoutMilliseconds}ms{lobbyPart}{localPart}. {hint}";
     }
 }

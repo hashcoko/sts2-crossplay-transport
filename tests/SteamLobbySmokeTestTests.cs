@@ -124,6 +124,21 @@ public sealed class SteamLobbySmokeTestTests
     }
 
     [Fact]
+    public void FormatSmokeExceptionRedactsLocalSteamIdFromSmokeTimeout()
+    {
+        var message = SteamLobbySmokeTest.FormatSmokeException(
+            new SteamLobbySmokeTimeoutException(
+                "waiting for a remote client probe",
+                timeoutMilliseconds: 45000,
+                lobbyId: 123,
+                localSteamId: 4242424242424242,
+                hint: "Start the client with a second Steam account."));
+
+        Assert.DoesNotContain("4242424242424242", message);
+        Assert.Contains("localSteamId=<redacted>", message);
+    }
+
+    [Fact]
     public void FormatSmokeExceptionDoesNotExposeRawTaskCanceledMessage()
     {
         var message = SteamLobbySmokeTest.FormatSmokeException(new OperationCanceledException());

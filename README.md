@@ -125,7 +125,9 @@ dotnet run --no-build --project src/EchoTest.csproj -- \
 Use the printed `LOBBY` id with `steam-lobby-client` from a different
 Steam account or machine for full propagation. A host-only run proves
 Steam initialization and lobby creation, then times out while waiting for
-the remote client probe.
+the remote client probe. If the client is launched from the same Steam
+account as the host, the smoke exits immediately because Steam lobby
+membership cannot prove a remote peer.
 
 The default timeout is 5 minutes. Timeout failures report the stage,
 lobby id, and a reminder that the real Steam smoke needs a second Steam

@@ -78,14 +78,20 @@ public static class SteamLobbySmokeTest
         using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
         RequireLobbyKey(adapter, LobbyDataSchema.ModVersionKey);
         RequireLobbyKey(adapter, LobbyDataSchema.CapsKey);
-        RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey);
+        var hostId = ulong.Parse(
+            RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey),
+            CultureInfo.InvariantCulture);
+        if (RejectSameSteamAccountClient(steam, hostId))
+        {
+            return 1;
+        }
         RequireLobbyKey(adapter, LobbyDataSchema.SignalingProtocolKey);
         adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
         adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeClientKey, "client-ready");
 
         await WaitForMemberValueAsync(
             adapter,
-            ulong.Parse(RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey), CultureInfo.InvariantCulture),
+            hostId,
             LobbyDataSchema.SteamProbeSeenKey(steam.LocalSteamId),
             timeout.Token,
             timeoutMilliseconds);
@@ -174,6 +180,19 @@ public static class SteamLobbySmokeTest
     internal static string RequireLobbyKey(ILobbyDataAdapter adapter, string key) =>
         adapter.GetLobbyData(key)
         ?? throw new InvalidOperationException($"Required lobby key missing: {key}; lobby={adapter.LobbyId}");
+
+    internal static bool RejectSameSteamAccountClient(ISteamworksLobbyApi steam, ulong hostId)
+    {
+        if (hostId != steam.LocalSteamId)
+        {
+            return false;
+        }
+
+        Console.Error.WriteLine(
+            "Steam lobby smoke client is using the same Steam account as the host. " +
+            "Run the client from a different Steam account or machine.");
+        return true;
+    }
 
     private static int RunWithRealSteam(string[] args, Func<ISteamworksLobbyApi, Task<int>> run)
     {

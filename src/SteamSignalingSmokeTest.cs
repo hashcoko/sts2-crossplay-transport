@@ -113,11 +113,15 @@ public static class SteamSignalingSmokeTest
         }
 
         using var adapter = new SteamworksNetLobbyDataAdapter(steam, lobbyId);
-        adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
-        adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeClientKey, "client-ready");
         var hostId = ulong.Parse(
             SteamLobbySmokeTest.RequireLobbyKey(adapter, LobbyDataSchema.HostIdKey),
             CultureInfo.InvariantCulture);
+        if (SteamLobbySmokeTest.RejectSameSteamAccountClient(steam, hostId))
+        {
+            return 1;
+        }
+        adapter.SetLobbyMemberData(LobbyDataSchema.CapsKey, "steam,webrtc");
+        adapter.SetLobbyMemberData(LobbyDataSchema.SteamProbeClientKey, "client-ready");
 
         using var channel = new LobbySignalingChannel(adapter, peerFactory, hostId);
         using var data = await channel.ConnectAsClientAsync(timeout.Token);

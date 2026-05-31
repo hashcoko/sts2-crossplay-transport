@@ -135,10 +135,11 @@ account or machine for the remote peer.
 
 ## TURN credentials
 
-TURN credentials are fetched from the private Spire Pocket credential
-Worker. This public repo contains only the request signer, response
-models, and libdatachannel ICE server formatting code; it does not contain
-server code, Cloudflare API tokens, or the client shared secret.
+TURN credentials are fetched from an external credential service operated
+by the deployer. This public repo contains only the request signer,
+response models, and libdatachannel ICE server formatting code; it does
+not contain server code, Cloudflare API tokens, or the client shared
+secret.
 
 ## STS2 transport project
 

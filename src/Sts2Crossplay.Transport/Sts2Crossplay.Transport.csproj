@@ -30,11 +30,15 @@
       <HintPath>$(Sts2DataDir)/Steamworks.NET.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="GodotSharp">
+      <HintPath>$(Sts2DataDir)/GodotSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <Target Name="CheckSts2References" BeforeTargets="ResolveReferences">
     <Error
-      Text="Sts2DataDir must point to a directory containing sts2.dll, 0Harmony.dll, and Steamworks.NET.dll"
-      Condition="!Exists('$(Sts2DataDir)/sts2.dll') or !Exists('$(Sts2DataDir)/0Harmony.dll') or !Exists('$(Sts2DataDir)/Steamworks.NET.dll')" />
+      Text="Sts2DataDir must point to a directory containing sts2.dll, 0Harmony.dll, Steamworks.NET.dll, and GodotSharp.dll"
+      Condition="!Exists('$(Sts2DataDir)/sts2.dll') or !Exists('$(Sts2DataDir)/0Harmony.dll') or !Exists('$(Sts2DataDir)/Steamworks.NET.dll') or !Exists('$(Sts2DataDir)/GodotSharp.dll')" />
   </Target>
 </Project>

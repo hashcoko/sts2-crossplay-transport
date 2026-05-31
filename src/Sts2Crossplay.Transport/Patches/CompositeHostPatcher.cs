@@ -7,7 +7,9 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Connection;
+using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Multiplayer.Transport;
+using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Platform;
 using Sts2Crossplay.EchoTest.Signaling;
 using Sts2Crossplay.EchoTest.Steam;
@@ -113,6 +115,15 @@ public static class CompositeHostPatcher
             }
 
             return error;
+        }
+    }
+
+    [HarmonyPatch(typeof(NInvitePlayersButton), nameof(NInvitePlayersButton.Initialize))]
+    private static class NInvitePlayersButtonInitializePatch
+    {
+        private static void Postfix(NInvitePlayersButton __instance, StartRunLobby lobby)
+        {
+            MobileHostInviteCodeUi.Install(__instance, lobby);
         }
     }
 
